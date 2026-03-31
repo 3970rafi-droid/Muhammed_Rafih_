@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Noor Quran Player | Muhammed Rafih C.S</title>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&family=Cinzel:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --warm-gold: #FFB347;
+            --dark-gold: #FF8C42;
+            --bg-cream: #FFF9F0;
+            --card-white: #FFFFFF;
+            --text-grey: #5a5a5a;
+            --verse-size: 2.2rem;
+            --trans-size: 1rem;
+            --quran-green: #2D6A4F;
+            --error-red: #E63946;
+            --success-green: #2A9D8F;
+            --ar-font: 'Scheherazade New', serif;
+            --ml-font: 'Poppins', sans-serif;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --grad-gold: linear-gradient(135deg, #FFB347, #FF8C42);
+            --grad-sunset: linear-gradient(135deg, #FF6B6B, #FF8E53);
+            --grad-royal: linear-gradient(135deg, #667eea, #764ba2);
+            --grad-emerald: linear-gradient(135deg, #11998e, #38ef7d);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: var(--ml-font);
+            background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #fff;
+            position: relative;
+        }
+        
+        /* Animated Background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 20% 30%, rgba(255,180,71,0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 70%, rgba(42,157,143,0.12) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        /* Floating Orbs Animation */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.3;
+            animation: float 20s infinite ease-in-out;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(50px, -30px) scale(1.1); }
+            66% { transform: translate(-30px, 40px) scale(0.9); }
+        }
+        
+        .orb-1 { width: 400px; height: 400px; background: #FFB347; top: -100px; right: -100px; animation-duration: 25s; }
+        .orb-2 { width: 350px; height: 350px; background: #2A9D8F; bottom: -50px; left: -80px; animation-duration: 30s; animation-delay: -5s; }
+        .orb-3 { width: 250px; height: 250px; background: #764ba2; top: 50%; right: 20%; animation-duration: 18s; animation-delay: -10s; }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            display: none; 
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 70px;
+            background: rgba(10, 20, 30, 0.85);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            padding: 0 24px;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 180, 71, 0.3);
+            box-shadow: 0 4px 30px rgba(0,0,0,0.1);
+        }
+
+        .nav-brand { 
+            font-family: 'Cinzel', serif; 
+            background: var(--grad-gold);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700; 
+            font-size: 1.3rem; 
+        }
+        .nav-links { display: flex; gap: 12px; }
+        .nav-btn {
+            background: rgba(255,180,71,0.2);
+            border: 1px solid rgba(255,180,71,0.5);
+            padding: 8px 18px;
+            border-radius: 40px;
+            color: #FFB347;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+        .nav-btn:hover { background: #FFB347; color: #1a2a3a; border-color: #FFB347; }
+
+        /* --- LOGIN PAGE --- */
+        #loginPage {
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .login-container {
+            position: relative;
+            background: rgba(20, 35, 45, 0.9);
+            backdrop-filter: blur(20px);
+            padding: 50px 35px 45px;
+            border-radius: 48px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,180,71,0.2);
+            text-align: center;
+            border: 1px solid rgba(255,180,71,0.3);
+        }
+
+        .moon-icon {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #FFB347, #FF8C42);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            box-shadow: 0 10px 25px rgba(255,180,71,0.4);
+        }
+
+        .bismillah {
+            font-family: 'Amiri', serif;
+            font-size: 2.5rem;
+            color: #FFB347;
+            margin-bottom: 10px;
+            margin-top: 20px;
+        }
+
+        .brand-subtitle {
+            font-family: 'Cinzel', serif;
+            font-size: 0.75rem;
+            letter-spacing: 4px;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 30px;
+        }
+
+        #loginError {
+            background: rgba(230,57,70,0.2);
+            backdrop-filter: blur(10px);
+            color: #FF8A8A;
+            padding: 12px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-bottom: 20px;
+            display: none;
+            border-left: 3px solid #E63946;
+            text-align: left;
+        }
+
+        .input-wrapper { margin-bottom: 18px; }
+        
+        .label-box {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 0 8px;
+            font-size: 0.7rem;
+            color: #FFB347;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .field-input {
+            width: 100%;
+            padding: 14px 20px;
+            border-radius: 28px;
+            border: 2px solid rgba(255,180,71,0.3);
+            background: rgba(255,255,255,0.1);
+            outline: none;
+            font-family: var(--ml-font);
+            font-size: 0.9rem;
+            transition: var(--transition);
+            color: white;
+        }
+        .field-input:focus { border-color: #FFB347; background: rgba(255,255,255,0.15); }
+        .field-input::placeholder { color: rgba(255,255,255,0.5); }
+        .field-input.invalid { border-color: #E63946; background: rgba(230,57,70,0.1); }
+        .field-input.valid { border-color: #2A9D8F; }
+
+        .row-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        .enter-btn {
+            width: 100%;
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 40px;
+            border: none;
+            background: linear-gradient(135deg, #FFB347, #FF8C42);
+            color: #1a2a3a;
+            font-weight: bold;
+            font-family: 'Cinzel', serif;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 8px 20px rgba(255,140,66,0.3);
+        }
+        .enter-btn:active { transform: scale(0.97); }
+        .enter-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(255,140,66,0.4); }
+
+        /* --- MAIN PLAYER AREA --- */
+        #mainApp {
+            display: none;
+            padding: 90px 15px 120px;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+            position: relative;
+            z-index: 2;
+        }
+
+        .welcome-card {
+            background: rgba(20, 35, 45, 0.85);
+            backdrop-filter: blur(15px);
+            padding: 22px 25px;
+            border-radius: 32px;
+            text-align: center;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255,180,71,0.3);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .welcome-user-info {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .user-main-name { font-size: 1.3rem; font-weight: 600; background: linear-gradient(135deg, #FFB347, #FF8C42); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .user-sub-info { font-size: 0.8rem; color: rgba(255,255,255,0.7); }
+
+        .player-controls {
+            background: rgba(20, 35, 45, 0.85);
+            backdrop-filter: blur(15px);
+            padding: 24px;
+            border-radius: 40px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255,180,71,0.25);
+            position: sticky; top: 85px; z-index: 100;
+        }
+
+        .sel-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 15px; margin-bottom: 20px; }
+        
+        select {
+            padding: 14px 18px;
+            border-radius: 30px;
+            border: 1px solid rgba(255,180,71,0.4);
+            outline: none;
+            font-size: 0.9rem;
+            background: rgba(10,20,30,0.8);
+            color: white;
+            cursor: pointer;
+            width: 100%;
+            font-family: var(--ml-font);
+        }
+        select option { background: #1a2a3a; }
+
+        .audio-progress-container {
+            margin: 20px 0 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .progress-bar {
+            flex-grow: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            position: relative;
+            cursor: pointer;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FFB347, #FF8C42);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+        .time-label { font-size: 0.7rem; color: #FFB347; min-width: 40px; font-weight: 500; }
+
+        .extra-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .volume-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+        .volume-slider {
+            width: 100%;
+            height: 4px;
+            border-radius: 5px;
+            background: rgba(255,255,255,0.2);
+            accent-color: #FFB347;
+            cursor: pointer;
+        }
+        .speed-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,180,71,0.15);
+            padding: 8px 15px;
+            border-radius: 40px;
+        }
+        .speed-label { font-size: 0.75rem; color: #FFB347; font-weight: 600; }
+        .speed-select {
+            padding: 6px 12px;
+            font-size: 0.75rem;
+            border-radius: 30px;
+            width: auto;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #FFB347;
+            cursor: pointer;
+            color: white;
+        }
+
+        .btn-group { display: flex; gap: 12px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+        .control-btn {
+            flex: 1;
+            padding: 12px 18px;
+            border-radius: 40px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-gold { background: linear-gradient(135deg, #FFB347, #FF8C42); color: #1a2a3a; box-shadow: 0 4px 12px rgba(255,140,66,0.3); }
+        .btn-outline { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,180,71,0.5); color: #FFB347; }
+        .control-btn:active { transform: scale(0.97); }
+
+        .display-area {
+            background: rgba(20, 35, 45, 0.85);
+            backdrop-filter: blur(15px);
+            padding: 30px 25px;
+            border-radius: 40px;
+            border: 1px solid rgba(255,180,71,0.25);
+        }
+
+        #sTitle {
+            font-family: 'Amiri Quran', serif;
+            font-size: 2rem;
+            text-align: center;
+            margin-bottom: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        #sTitle h2 {
+            background: linear-gradient(135deg, #FFB347, #FF8C42);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2rem;
+        }
+        .s-eng-name { font-family: var(--ml-font); font-size: 0.8rem; color: rgba(255,255,255,0.6); letter-spacing: 2px; }
+
+        .ayah-item {
+            margin-bottom: 20px;
+            padding: 20px;
+            border-radius: 28px;
+            transition: var(--transition);
+            cursor: pointer;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid transparent;
+        }
+        .ayah-item:hover { background: rgba(255,180,71,0.08); border-color: rgba(255,180,71,0.2); transform: translateX(4px); }
+        .active-ayah { 
+            background: linear-gradient(135deg, rgba(255,180,71,0.15), rgba(255,140,66,0.1));
+            border-left: 4px solid #FFB347;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .ar-text {
+            font-family: var(--ar-font);
+            font-size: var(--verse-size);
+            line-height: 2.2;
+            direction: rtl;
+            text-align: right;
+            color: #F9E6CF;
+        }
+        .tr-text {
+            font-size: var(--trans-size);
+            color: rgba(255,255,255,0.7);
+            margin-top: 15px;
+            line-height: 1.6;
+            border-top: 1px dashed rgba(255,180,71,0.2);
+            padding-top: 12px;
+        }
+
+        #loader {
+            position: fixed; inset: 0; background: rgba(10,20,30,0.95);
+            display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 2000;
+            gap: 20px;
+            backdrop-filter: blur(10px);
+        }
+        .loading-spin { width: 60px; height: 60px; border: 4px solid rgba(255,180,71,0.2); border-top: 4px solid #FFB347; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .mobile-hint {
+            font-size: 0.65rem;
+            color: rgba(255,255,255,0.5);
+            padding-left: 15px;
+            margin-top: 5px;
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .row-inputs { grid-template-columns: 1fr; }
+            :root { --verse-size: 1.6rem; }
+            .sel-grid { grid-template-columns: 1fr; }
+            #mainApp { padding-top: 80px; }
+            .player-controls { top: 75px; padding: 18px; }
+            .login-container { padding: 45px 20px 35px; }
+            .orb-1, .orb-2, .orb-3 { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div id="loader">
+    <div class="loading-spin"></div>
+    <div style="color: #FFB347; font-weight: 600;">Loading Noor Quran...</div>
+</div>
+
+<nav class="navbar" id="topNav">
+    <div class="nav-brand">🌟 NOOR QURAN</div>
+    <div class="nav-links">
+        <button class="nav-btn" onclick="location.reload()">🚪 EXIT</button>
+    </div>
+</nav>
+
+<div id="loginPage">
+    <div class="login-container">
+        <div class="moon-icon">🌙</div>
+        <div class="bismillah">بِسْمِ ٱللَّهِ</div>
+        <div class="brand-subtitle">NOOR • QURAN • PLAYER</div>
+        
+        <div id="loginError"></div>
+        
+        <div class="input-wrapper">
+            <div class="label-box"><span>✨ Name | പേര്</span><span>🕌</span></div>
+            <input type="text" id="username" class="field-input" placeholder="Enter your full name...">
+        </div>
+
+        <div class="input-wrapper">
+            <div class="label-box"><span>📱 Mobile | മൊബൈൽ നമ്പർ</span><span>📞</span></div>
+            <input type="tel" id="usermobile" class="field-input" placeholder="e.g., 9876543210" maxlength="10">
+            <small class="mobile-hint">* Enter 10-digit mobile number</small>
+        </div>
+
+        <div class="row-inputs">
+            <div class="input-wrapper">
+                <div class="label-box"><span>📍 Place | സ്ഥലം</span><span>🏙️</span></div>
+                <input type="text" id="userplace" class="field-input" placeholder="City / District">
+            </div>
+            <div class="input-wrapper">
+                <div class="label-box"><span>📚 Class | ക്ലാസ്സ്</span><span>🎓</span></div>
+                <input type="text" id="userclass" class="field-input" placeholder="Grade / Level">
+            </div>
+        </div>
+
+        <button class="enter-btn" onclick="login()">✨ ENTER THE LIGHT ✨</button>
+    </div>
+</div>
+
+<div id="mainApp">
+    <div class="welcome-card" id="welcomeMsg"></div>
+    
+    <div class="player-controls">
+        <div class="sel-grid">
+            <select id="surahSelect" onchange="loadSurah(this.value)"></select>
+            <select id="reciterSelect" onchange="if(currentIdx !== -1 && currentData) playAyah(currentIdx)">
+                <option value="ar.alafasy">🎙️ Mishary Alafasy</option>
+                <option value="ar.minshawi">🎙️ Al-Minshawi</option>
+                <option value="ar.abdulsamad">🎙️ Abdul Basit</option>
+                <option value="ar.hudhaify">🎙️ Al-Hudhaify</option>
+                <option value="ar.mahermuaiqly">🎙️ Maher Al Muaiqly</option>
+            </select>
+        </div>
+
+        <div class="extra-controls">
+            <div class="volume-box">
+                <span>🔊</span>
+                <input type="range" class="volume-slider" min="0" max="1" step="0.01" value="1" oninput="setVolume(this.value)">
+            </div>
+            <div class="speed-box">
+                <span class="speed-label">⚡ Speed:</span>
+                <select id="speedSelect" class="speed-select" onchange="setSpeed(this.value)">
+                    <option value="0.5">0.5x</option>
+                    <option value="0.75">0.75x</option>
+                    <option value="1" selected>1.0x</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                    <option value="2">2.0x</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="audio-progress-container">
+            <span class="time-label" id="currentTime">0:00</span>
+            <div class="progress-bar" id="progressBar" onclick="seekAudio(event)">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <span class="time-label" id="duration">0:00</span>
+        </div>
+
+        <div class="btn-group">
+            <button class="control-btn btn-gold" onclick="playSurah()">▶ Play Surah</button>
+            <button class="control-btn btn-outline" onclick="togglePlay()" id="playPauseBtn">⏸ Pause</button>
+            <button class="control-btn btn-outline" onclick="stopAudio()">⏹ Stop</button>
+            <button class="control-btn btn-outline" onclick="nextAyah()">⏭ Next</button>
+        </div>
+    </div>
+
+    <div class="display-area">
+        <div id="sTitle"><h2 id="surahName"></h2><span class="s-eng-name" id="surahEng"></span></div>
+        <div id="quranBox"></div>
+    </div>
+</div>
+
+<audio id="quranAudio"></audio>
+
+<script>
+    const audio = document.getElementById('quranAudio');
+    const loader = document.getElementById('loader');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const progressFill = document.getElementById('progressFill');
+    const currentTimeEl = document.getElementById('currentTime');
+    const durationEl = document.getElementById('duration');
+    const speedSelect = document.getElementById('speedSelect');
+    
+    let currentData = null;
+    let currentIdx = -1;
+
+    function isValidMobile(mobile) {
+        return /^[0-9]{10}$/.test(mobile);
+    }
+
+    async function login() {
+        const nameInput = document.getElementById('username');
+        const mobileInput = document.getElementById('usermobile');
+        const placeInput = document.getElementById('userplace');
+        const classInput = document.getElementById('userclass');
+        const errorBox = document.getElementById('loginError');
+
+        const name = nameInput.value.trim();
+        const mobile = mobileInput.value.trim();
+        const place = placeInput.value.trim();
+        const uClass = classInput.value.trim();
+
+        [nameInput, mobileInput, placeInput, classInput].forEach(inp => inp.classList.remove('invalid', 'valid'));
+        
+        let errorMessages = [];
+        
+        if (!name) errorMessages.push("Name (പേര്)");
+        if (!mobile) errorMessages.push("Mobile (മൊബൈൽ)");
+        else if (!isValidMobile(mobile)) errorMessages.push("Valid 10-digit mobile (10 അക്ക മൊബൈൽ)");
+        if (!place) errorMessages.push("Place (സ്ഥലം)");
+        if (!uClass) errorMessages.push("Class (ക്ലാസ്സ്)");
+        
+        if (errorMessages.length > 0) {
+            errorBox.textContent = "❌ Please fill correctly:\n" + errorMessages.join(", ");
+            errorBox.style.display = 'block';
+            if(!name) nameInput.classList.add('invalid');
+            if(!mobile || !isValidMobile(mobile)) mobileInput.classList.add('invalid');
+            if(!place) placeInput.classList.add('invalid');
+            if(!uClass) classInput.classList.add('invalid');
+            return;
+        }
+
+        errorBox.style.display = 'none';
+        if(mobile && isValidMobile(mobile)) mobileInput.classList.add('valid');
+        
+        localStorage.setItem('noor_user', JSON.stringify({ name, mobile, place, class: uClass }));
+        
+        document.getElementById('loginPage').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'block';
+        document.getElementById('topNav').style.display = 'flex';
+        
+        const maskedMobile = mobile.slice(0, 4) + '****' + mobile.slice(-2);
+        
+        document.getElementById('welcomeMsg').innerHTML = `
+            <div class="welcome-user-info">
+                <span class="user-main-name">🤲 Assalamu Alaikum, ${name}</span>
+                <span class="user-sub-info">📞 ${maskedMobile} | 📍 ${place} | 🎓 ${uClass}</span>
+            </div>
+        `;
+
+        showLoader(true);
+        try {
+            const res = await fetch('https://api.alquran.cloud/v1/surah');
+            const data = await res.json();
+            const select = document.getElementById('surahSelect');
+            select.innerHTML = '';
+            data.data.forEach(s => {
+                let opt = document.createElement('option');
+                opt.value = s.number; 
+                opt.textContent = `${s.number}. ${s.englishName} (${s.name})`;
+                select.appendChild(opt);
+            });
+            await loadSurah(1);
+        } catch (err) { 
+            console.error(err);
+            errorBox.textContent = "Network error. Please check internet connection.";
+            errorBox.style.display = 'block';
+        }
+        showLoader(false);
+    }
+
+    async function loadSurah(num) {
+        showLoader(true);
+        try {
+            const resAr = await fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`);
+            const dataAr = await resAr.json();
+            
+            const resTr = await fetch(`https://api.alquran.cloud/v1/surah/${num}/ml.abdulhameed`);
+            const dataTr = await resTr.json();
+
+            currentData = {
+                number: dataAr.data.number,
+                name: dataAr.data.name,
+                englishName: dataAr.data.englishName,
+                ayahs: dataAr.data.ayahs.map((a, i) => ({
+                    number: a.number,
+                    text: a.text,
+                    translation: dataTr.data.ayahs[i].text
+                }))
+            };
+            render();
+            stopAudio();
+        } catch (err) { 
+            console.error(err);
+            alert("Unable to load Surah. Please refresh.");
+        }
+        showLoader(false);
+    }
+
+    function render() {
+        document.getElementById('surahName').textContent = currentData.name;
+        document.getElementById('surahEng').textContent = currentData.englishName;
+        const box = document.getElementById('quranBox');
+        box.innerHTML = '';
+        currentData.ayahs.forEach((a, i) => {
+            const container = document.createElement('div');
+            container.className = 'ayah-item';
+            container.id = `ayah-${i}`;
+            container.onclick = () => playAyah(i);
+            
+            let text = a.text;
+            if(currentData.number != 1 && currentData.number != 9 && i == 0) {
+                const bism = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+                if(text.includes(bism)) {
+                    text = text.replace(bism, `<span style="display:block; text-align:center; font-size:1.5rem; color:#FFB347; margin-bottom:15px;">${bism}</span>`);
+                }
+            }
+
+            container.innerHTML = `
+                <div class="ar-text">${text}</div>
+                <div class="tr-text">📖 ${a.translation}</div>
+            `;
+            box.appendChild(container);
+        });
+    }
+
+    function playAyah(idx) {
+        if (!currentData) return;
+        currentIdx = idx;
+        document.querySelectorAll('.ayah-item').forEach(c => c.classList.remove('active-ayah'));
+        const el = document.getElementById(`ayah-${idx}`);
+        if(el) { 
+            el.classList.add('active-ayah'); 
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' }); 
+        }
+        
+        const reciter = document.getElementById('reciterSelect').value;
+        const ayahNumber = currentData.ayahs[idx].number;
+        audio.src = `https://cdn.islamic.network/quran/audio/128/${reciter}/${ayahNumber}.mp3`;
+        audio.playbackRate = parseFloat(speedSelect.value);
+        audio.play().catch(e => console.warn("Playback issue:", e));
+        playPauseBtn.innerHTML = '<span>⏸</span> Pause';
+    }
+
+    function nextAyah() {
+        if(currentData && currentIdx < currentData.ayahs.length - 1) {
+            playAyah(currentIdx + 1);
+        }
+    }
+
+    function togglePlay() {
+        if (!audio.src || !currentData) { 
+            if(currentData) playSurah(); 
+            return; 
+        }
+        if (audio.paused) { 
+            audio.play(); 
+            playPauseBtn.innerHTML = '<span>⏸</span> Pause'; 
+        } else { 
+            audio.pause(); 
+            playPauseBtn.innerHTML = '<span>▶</span> Resume'; 
+        }
+    }
+
+    function stopAudio() { 
+        audio.pause(); 
+        audio.currentTime = 0; 
+        currentIdx = -1;
+        playPauseBtn.innerHTML = '<span>▶</span> Play'; 
+        document.querySelectorAll('.active-ayah').forEach(c => c.classList.remove('active-ayah')); 
+        updateProgress();
+    }
+
+    function playSurah() { 
+        if(currentData && currentData.ayahs.length) playAyah(0); 
+    }
+
+    function setVolume(val) { 
+        audio.volume = parseFloat(val); 
+    }
+    
+    function setSpeed(val) { 
+        audio.playbackRate = parseFloat(val);
+    }
+
+    audio.onended = () => { 
+        if(currentData && currentIdx < currentData.ayahs.length - 1) {
+            playAyah(currentIdx + 1);
+        } else if(currentData && currentIdx === currentData.ayahs.length - 1) {
+            stopAudio();
+        }
+    };
+    
+    audio.ontimeupdate = updateProgress;
+
+    function updateProgress() {
+        if(!audio.duration || isNaN(audio.duration)) return;
+        const percent = (audio.currentTime / audio.duration) * 100;
+        progressFill.style.width = percent + '%';
+        currentTimeEl.textContent = formatTime(audio.currentTime);
+        durationEl.textContent = formatTime(audio.duration);
+    }
+
+    function seekAudio(e) {
+        if(!audio.src || !audio.duration) return;
+        const bar = document.getElementById('progressBar');
+        const rect = bar.getBoundingClientRect();
+        let pos = (e.clientX - rect.left) / rect.width;
+        if(pos > 1) pos = 1;
+        if(pos < 0) pos = 0;
+        audio.currentTime = pos * audio.duration;
+    }
+
+    function formatTime(secs) {
+        if(isNaN(secs) || !isFinite(secs)) return "0:00";
+        const m = Math.floor(secs / 60);
+        const s = Math.floor(secs % 60);
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function showLoader(show) { 
+        loader.style.display = show ? 'flex' : 'none'; 
+    }
+    
+    document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && document.getElementById('mainApp').style.display === 'block') {
+            e.preventDefault();
+            togglePlay();
+        }
+    });
+    
+    const mobileField = document.getElementById('usermobile');
+    mobileField.addEventListener('input', function() {
+        const val = this.value.trim();
+        if(val.length === 10 && /^\d+$/.test(val)) {
+            this.classList.add('valid');
+            this.classList.remove('invalid');
+        } else if(val.length > 0) {
+            this.classList.add('invalid');
+            this.classList.remove('valid');
+        } else {
+            this.classList.remove('invalid', 'valid');
+        }
+    });
+</script>
+</body>
+</html>
